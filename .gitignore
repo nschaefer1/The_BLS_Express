@@ -1,3 +1,6 @@
 secret/
 secret/*.txt
+
 __pycache__
+
+btl_data/etl_log.txt
