@@ -34,8 +34,13 @@ with open_conn() as conn:
     conn.commit()
     etl_log('Dimension (DIM) script ran')
 '''
+etl_log('Setup Complete')
 
-# ETL Survey
+#############################################
+# ETL Surveys
+etl_log('Starting on Surveys...')
+#############################################
+
 try:
     full_survey_etl_call()
 except SurveyGETFailed as e:
@@ -44,3 +49,9 @@ except SurveyGETFailed as e:
 except Exception as e:
     etl_log(f'ETL halted: {e}')
     raise
+
+etl_log('Surveys Loaded')
+
+#############################################
+# 
+#############################################
