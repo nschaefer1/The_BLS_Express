@@ -2,5 +2,7 @@ secret/
 secret/*.txt
 
 __pycache__
+dumps
+temp.log
 
 btl_data/etl_log.txt
