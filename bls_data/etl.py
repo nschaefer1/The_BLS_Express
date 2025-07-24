@@ -10,13 +10,13 @@ from utils.db_helper import open_conn
 from utils.sql_control import read_sql_file
 
 # ETL Process Modules
-from bls_data.surveys.surveys import full_survey_etl_call, SurveyGETFailed
+from bls_data.surveys.surveys import full_survey_etl_call
 
 
 
 #############################################
 # ETL PROCESS STARTS HERE
-etl_log('ETL Process Starting')
+etl_log('ETL process start...')
 #############################################
 
 # Ensure dimension tables exist
@@ -24,7 +24,7 @@ with open_conn() as conn:
     sql_query = read_sql_file('sql/create_dim.sql')
     conn.executescript(sql_query)
     conn.commit()
-    etl_log('Dimension (DIM) script ran')
+    etl_log('Database dimensions script ran successfully')
 
 '''
 # Ensure fact tables exist
@@ -34,23 +34,20 @@ with open_conn() as conn:
     conn.commit()
     etl_log('Dimension (DIM) script ran')
 '''
-etl_log('Setup Complete')
+etl_log('Database setup somplete')
 
 #############################################
 # ETL Surveys
-etl_log('Starting on Surveys...')
+etl_log('ETL SURVEY process start...')
 #############################################
 
 try:
     full_survey_etl_call()
-except SurveyGETFailed as e:
-    etl_log(f'ETL halted: {e}')
-    raise
 except Exception as e:
-    etl_log(f'ETL halted: {e}')
+    etl_log('Erorr in SURVEY ETL')
     raise
 
-etl_log('Surveys Loaded')
+etl_log('SURVEY process complete')
 
 #############################################
 # 
