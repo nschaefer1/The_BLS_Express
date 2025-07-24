@@ -5,5 +5,4 @@ __pycache__
 dumps
 temp.log
 
-btl_data/etl_log.txt
 etl_log.txt
