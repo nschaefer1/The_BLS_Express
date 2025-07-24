@@ -1,0 +1,1 @@
+create table if not exists stage_dim_survey as select * from dim_survey where 0;

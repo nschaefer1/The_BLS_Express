@@ -1,0 +1,1 @@
+drop table stage_dim_survey;
