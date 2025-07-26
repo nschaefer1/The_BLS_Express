@@ -20,5 +20,3 @@ https://download.bls.gov/pub/time.series/cu/cu.txt
 
 - Area Codes
 - Item Codes
-- Map Error Codes
-- Period Codes

@@ -19,4 +19,10 @@ def read_json(path: str):
         print(f'Reading JSON Error: {e}')
         raise
 
+'''Text Dumping'''
+def write_txt(data, path: str):
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(data)
+        
+
 
