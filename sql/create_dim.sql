@@ -8,3 +8,4 @@ create table if not exists dim_survey (
     potential_err_ind boolean default 0,
     err_reason text
 );
+

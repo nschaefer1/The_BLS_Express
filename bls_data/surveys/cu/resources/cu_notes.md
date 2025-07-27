@@ -16,7 +16,7 @@ https://download.bls.gov/pub/time.series/cu/cu.txt
 - **Data Precision**: Indexes to three decimal places.
 - **Updates**: Released monthly, typically 10th–14th of following month.
 
-#### Lookups
+#### Lookup Tables
 
-- Area Codes
-- Item Codes
+
+
