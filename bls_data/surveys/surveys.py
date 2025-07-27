@@ -20,7 +20,6 @@ def etl_call_surveys():
         ts = cursor.fetchone()[0]
         
         if (ts is None) or (ts and timestamp_outside_window(ts)):
-            print('hit a pull')
             data = basic_json_get('https://api.bls.gov/publicAPI/v2/surveys')
             write_json(data, 'bls_data/surveys/dumps/surveys.json')
             cursor.execute(read_sql_file('sql/insert_api_pull.sql'), (desc, 1))
