@@ -6,7 +6,7 @@ from utils.db_helper import open_conn, timestamp_outside_window, process_etl_tab
 from utils.sql_control import read_sql_file
 
 def etl_call_cu():
-    
+
     ####################################################################################################
     # Variable Loads
     ####################################################################################################
@@ -118,7 +118,7 @@ def etl_call_cu():
         if (ts is None) or (ts and timestamp_outside_window(ts)):
             
             ####################################################################################################
-            # Area Code ETL
+            # Unique Series ETL
             ####################################################################################################
             data = pd.read_csv('bls_data/surveys/cu/dumps/series.txt', delimiter='\t')
             data.columns = data.columns.str.strip()
@@ -135,6 +135,12 @@ def etl_call_cu():
             returned = cursor.fetchall()
             if returned:
                 lol_dumping(returned, 'bls_data/stale_records.csv')
+
+            ####################################################################################################
+            # Update ETL Loading
+            ####################################################################################################
+
+            cursor.execute(read_sql_file('sql/insert_etl_load.sql'), (desc,))
 
 
 
