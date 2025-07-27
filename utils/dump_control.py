@@ -1,4 +1,5 @@
 import json
+import csv
 
 '''Write data to a JSON file'''
 def write_json(data, path: str):
@@ -16,5 +17,13 @@ def write_txt(data, path: str):
     with open(path, 'w', encoding='utf-8') as f:
         f.write(data)
         
+'''Text Reading'''
+def read_txt(path: str):
+    with open(path, 'r') as f:
+        return f.read()
 
-
+'''List of List dumping'''
+def lol_dumping(data, path: str):
+    with open(path, 'w', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerows(data)

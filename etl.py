@@ -31,3 +31,6 @@ with open_conn() as conn:
 # Surveys
 etl_call_surveys()
 
+# CU Variable & Series ETL
+from bls_data.surveys.cu.cu import etl_call_cu
+etl_call_cu()

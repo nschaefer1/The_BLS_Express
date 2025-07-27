@@ -18,5 +18,10 @@ https://download.bls.gov/pub/time.series/cu/cu.txt
 
 #### Lookup Tables
 
+- **Seasonal Codes**: code identifying whether the data are seasonally adjusted.
+- **Periodicity**: frequency of the data observed.
+- **Area Code**: unique code to identify a specific geographic area.
+- **Item Code**: identifies item for which data observations pertain.
 
+- **Base Code**: code identifying the type of base period in the index.
 
