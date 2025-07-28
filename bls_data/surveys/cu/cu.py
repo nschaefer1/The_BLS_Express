@@ -4,7 +4,7 @@ import json
 import requests
 from datetime import date
 
-from utils.dump_control import lol_dumping, write_txt_list, read_txt
+from utils.dump_control import lol_dumping, write_txt_list, read_txt, write_json
 from utils.db_helper import open_conn, timestamp_outside_window, process_etl_table, current_window_bounds, today_bounds
 from utils.sql_control import read_sql_file
 from utils.api_helper import check_limits
@@ -166,7 +166,7 @@ def etl_call_cu():
         start, end = current_window_bounds()
 
         # Execute the query and output the "eligible for update" series IDs
-        cursor.execute(read_sql_file('sql/cu/get_series_to_update.sql'), (start, end))
+        cursor.execute(read_sql_file('sql/cu/get_series_to_update.sql'), (start,))
         series_ids = [row[0] for row in cursor.fetchall()]
 
         ####################################################################################################
@@ -210,7 +210,7 @@ def etl_call_cu():
                 rows = []   # List that will be iterated over for the insert statement
                 sid = series['seriesID']
                 # Grab the primary key for the series ID lookup here
-                cursor.execute('select series_id from cu_dim_series where full_series_id=?;', (sid,))
+                cursor.execute('select series_id from cu_dim_series where trim(full_series_id)=?;', (sid,))
                 survey_id = cursor.fetchone()[0]
                 for point in series['data']:
                     rows.append((   
@@ -279,6 +279,7 @@ def etl_call_cu():
                         point['period'],
                         point['value']
                     ))
+                    
                 
                 # ETL on the one series
                 cursor.executescript(read_sql_file('sql/cu/cu_ft_stage.sql')) # Stage Creation
@@ -293,6 +294,20 @@ def etl_call_cu():
     # Dump any final fails
     ####################################################################################################
 
-    write_txt_list(final_fails, 'bls_data/failed_loads.txt')    
+    write_txt_list(final_fails, 'bls_data/failed_loads/failed_loads.txt')    
     print('Series Data Loaded')        
 
+#################################################################
+# ETL Eligibility Function
+#################################################################
+def cu_elig_report():
+    with open_conn() as conn:
+        cursor = conn.cursor()
+        start, end = current_window_bounds()
+        cursor.execute(read_sql_file('sql/cu/get_series_to_update.sql'), (start,))
+        series_ids = [row[0] for row in cursor.fetchall()]
+
+        if len(series_ids) > 0:
+            return True
+        else:
+            return False

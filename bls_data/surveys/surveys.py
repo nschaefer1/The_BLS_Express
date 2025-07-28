@@ -42,3 +42,17 @@ def etl_call_surveys():
             cursor.executemany(read_sql_file('sql/surveys/survey_seeder.sql'), data)
             cursor.execute(read_sql_file('sql/insert_etl_load.sql'), (desc,))
     
+    print('Surveys Data Loaded')
+    
+
+#################################################################
+# ETL Eligibility Function
+#################################################################
+
+def survey_elig_report():
+    desc = 'survey_list'
+    with open_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute(read_sql_file('sql/check_api_pull.sql'), (desc,))
+        ts = cursor.fetchone()[0]
+        return (ts is None) or (ts and timestamp_outside_window(ts))
