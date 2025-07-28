@@ -27,3 +27,9 @@ def lol_dumping(data, path: str):
     with open(path, 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerows(data)
+
+'''Text List Dumping'''
+def write_txt_list(data, path: str):
+    with open(path, 'w') as f:
+        for item in data:
+            f.write(f"{item}\n")

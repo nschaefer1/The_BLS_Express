@@ -9,7 +9,7 @@ create table if not exists dim_survey (
     last_load integer,
     potential_err_ind boolean default 0,
     err_reason text
-);
+);   
 
 /**************************************************************************************/
 -- CU Variable Tables
@@ -77,5 +77,10 @@ create table if not exists cu_dim_series (
     end_period text,
 
     survey_id integer,
+
+    active_ind boolean default 1,
+    inactive_reason text,
+    last_updated timestamp,
+
     foreign key (survey_id) references dim_survey(survey_id)
 );

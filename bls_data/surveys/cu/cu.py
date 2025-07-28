@@ -1,9 +1,13 @@
 import pandas as pd
 import numpy as np
+import json
+import requests
+from datetime import date
 
-from utils.dump_control import lol_dumping
-from utils.db_helper import open_conn, timestamp_outside_window, process_etl_table
+from utils.dump_control import lol_dumping, write_txt_list, read_txt
+from utils.db_helper import open_conn, timestamp_outside_window, process_etl_table, current_window_bounds, today_bounds
 from utils.sql_control import read_sql_file
+from utils.api_helper import check_limits
 
 def etl_call_cu():
 
@@ -96,10 +100,11 @@ def etl_call_cu():
             ####################################################################################################
 
             cursor.execute(read_sql_file('sql/insert_etl_load.sql'), (desc,))
+            print('Variables Loaded')
 
 
     ####################################################################################################
-    # Variable Loads
+    # Series Loads
     ####################################################################################################
     desc = 'cu_series_load'
     with open_conn() as conn:
@@ -141,6 +146,153 @@ def etl_call_cu():
             ####################################################################################################
 
             cursor.execute(read_sql_file('sql/insert_etl_load.sql'), (desc,))
+            print('Series Loaded')
 
 
+
+    ####################################################################################################
+    # Series Pulls and ETL
+    ####################################################################################################
+    api_pull = ('cu_batch', 0)
+    etl_load = ('cu_series_batch',)
+
+    with open_conn() as conn:
+        ####################################################################################################
+        # Connection Setup
+        ####################################################################################################
+        cursor = conn.cursor()
+
+        # Grab the start and end date in the current acceptable window
+        start, end = current_window_bounds()
+
+        # Execute the query and output the "eligible for update" series IDs
+        cursor.execute(read_sql_file('sql/cu/get_series_to_update.sql'), (start, end))
+        series_ids = [row[0] for row in cursor.fetchall()]
+
+        ####################################################################################################
+        # Begin Pulls and ETL
+        ####################################################################################################
+        failed_series = []
+        for i in range(0, len(series_ids), 50):
+            # Batches of 50
+            batch = series_ids[i:i+50]
+
+            # Check how many pulls to the API we've done today
+            if check_limits(cursor):
+                raise Exception('API Limit Reached - Halting ETL')
+        
+            # Pull & GET Request
+            url = 'https://api.bls.gov/publicAPI/v2/timeseries/data/'
+            headers = {
+                'Content-type': 'application/json'
+            }
+            data = {
+                'seriesid': batch,
+                'startyear': date.today().year - 15,
+                'endyear': date.today().year,
+                'registrationkey': read_txt('secret/keys.txt')
+            }
+            response = requests.post(url, data=json.dumps(data), headers=headers)
+            result = response.json()
+
+            # Record the API pull
+            cursor.execute(read_sql_file('sql/insert_api_pull.sql'), api_pull)
+            conn.commit()   # Commiting after we update the api pull request to ensure we count it
+
+            # Check the statuc of the pull
+            if not response.ok:
+                failed_series.extend(batch)
+                continue # continue to the next iteration if we fail
+
+            # Filter the resulting JSON and begin loading
+            result = result['Results']['series']
+            for series in result:
+                rows = []   # List that will be iterated over for the insert statement
+                sid = series['seriesID']
+                # Grab the primary key for the series ID lookup here
+                cursor.execute('select series_id from cu_dim_series where full_series_id=?;', (sid,))
+                survey_id = cursor.fetchone()[0]
+                for point in series['data']:
+                    rows.append((   
+                        survey_id,
+                        point['year'],
+                        point['period'],
+                        point['value']
+                    ))
+                
+                # ETL on the one series
+                cursor.executescript(read_sql_file('sql/cu/cu_ft_stage.sql')) # Stage Creation
+                cursor.executemany(read_sql_file('sql/cu/cu_ft_load.sql'), rows) # Load Into Stage
+                cursor.executescript(read_sql_file('sql/cu/cu_ft_merge.sql')) # Merge into main
+                cursor.execute(read_sql_file('sql/cu/cu_ft_updated.sql'), (survey_id,)) # Update the series id
+                cursor.execute(read_sql_file('sql/insert_etl_load.sql'), etl_load) # document we performed a batch load (not too useful in future but need trail)
+                conn.commit()   # Commit
+            print(f'Batch {i} of {len(series_ids)} started')
+
+        ####################################################################################################
+        # Reattempt ETL and pulls for Initial Fails
+        ####################################################################################################
+        final_fails = []
+        for i in range(0, len(failed_series), 50):
+            # Batches of 50
+            batch = failed_series[i:i+50]
+
+            # Check how many pulls to the API we've done today
+            if check_limits(cursor):
+                raise Exception('API Limit Reached - Halting ETL')
+        
+            # Pull & GET Request
+            url = 'https://api.bls.gov/publicAPI/v2/timeseries/data/'
+            headers = {
+                'Content-type': 'application/json'
+            }
+            data = {
+                'seriesid': batch,
+                'startyear': date.today().year - 15,
+                'endyear': date.today().year,
+                'registrationkey': read_txt('secret/keys.txt')
+            }
+            response = requests.post(url, data=json.dumps(data), headers=headers)
+            result = response.json()
+
+            # Record the API pull
+            cursor.execute(read_sql_file('sql/insert_api_pull.sql'), api_pull)
+            conn.commit()   # Commiting after we update the api pull request to ensure we count it
+
+            # Check the statuc of the pull
+            if not response.ok:
+                final_fails.extend(batch)
+                continue # continue to the next iteration if we fail
+
+            # Filter the resulting JSON and begin loading
+            result = result['Results']['series']
+            for series in result:
+                rows = []   # List that will be iterated over for the insert statement
+                sid = series['seriesID']
+                # Grab the primary key for the series ID lookup here
+                cursor.execute('select series_id from cu_dim_series where full_series_id=?;', (sid,))
+                survey_id = cursor.fetchone()[0]
+                for point in series['data']:
+                    rows.append((   
+                        survey_id,
+                        point['year'],
+                        point['period'],
+                        point['value']
+                    ))
+                
+                # ETL on the one series
+                cursor.executescript(read_sql_file('sql/cu/cu_ft_stage.sql')) # Stage Creation
+                cursor.executemany(read_sql_file('sql/cu/cu_ft_load.sql'), rows) # Load Into Stage
+                cursor.executescript(read_sql_file('sql/cu/cu_ft_merge.sql')) # Merge into main
+                cursor.execute(read_sql_file('sql/cu/cu_ft_updated.sql'), (survey_id,)) # Update the series id
+                cursor.execute(read_sql_file('sql/insert_etl_load.sql'), etl_load) # document we performed a batch load (not too useful in future but need trail)
+                conn.commit()   # Commit
+            print(f'Batch {i} of failed {len(failed_series)} started')
+
+    ####################################################################################################
+    # Dump any final fails
+    ####################################################################################################
+
+    write_txt_list(final_fails, 'bls_data/failed_loads.txt')    
+    print('Series Data Loaded')        
 
