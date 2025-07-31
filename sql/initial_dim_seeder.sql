@@ -1,6 +1,6 @@
 insert into dim_etl
 (etl_desc, active_ind, inactive_reason)
-values ('survey_list', 1, NULL)
+values ('survey_list_ingestion', 1, NULL)
 on conflict (etl_desc) do nothing;
 
 insert into dim_api

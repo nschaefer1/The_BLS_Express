@@ -2,8 +2,8 @@ create table if not exists ft_etl (
     etl_transaction_pk integer not null unique primary key,
     etl_pk integer not null,
     load_date integer not null,
-    start_time timestamp not null,
-    end_time timestamp not null,
+    start_time timestamp,
+    end_time timestamp,
     foreign key (etl_pk) references dim_etl(etl_pk) on delete cascade
 );
 
