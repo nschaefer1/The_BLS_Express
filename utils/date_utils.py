@@ -36,4 +36,8 @@ def get_curr_window_bounds(day_bound=25, as_int=True):
 
 def get_today_as_int():
     today = date.today()
-    return today.strftime('%Y%m%d')
+    return int(today.strftime('%Y%m%d'))
+
+def convert_date_to_int(d):
+    return int(d.strftime('%Y%m%d'))
+
