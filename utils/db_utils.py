@@ -3,16 +3,22 @@ from utils.date_utils import get_current_time, get_today_as_int
 
 
 #################################################################
-# ETL Step Related
+# ETL Step Helper Class
 #################################################################
 
-class ETL_Step:
+class ETLStepRunner:
 
-    def __init__(self, cursor, etl_desc):
+    def __init__(self, cursor, etl_desc, api_desc = None):
         self.cursor = cursor
         self.etl_desc = etl_desc
+        self.api_desc = api_desc
+
         self.etl_pk = self.get_etl_pk()
-        self.active = self.check_etl_status() # returns TRUE if the ETL step is active in the DB
+        if self.api_desc is not None:
+            self.api_pk = self.get_api_pk()
+
+        self.active = self.check_etl_status() # returns TRUE if the ETL step is active
+
         self.last_load_date = self.get_last_etl_load()
         self.etl_transaction_pk = None
 
@@ -52,22 +58,43 @@ class ETL_Step:
         sql_query = 'update ft_etl set end_time = ? where etl_transaction_pk = ?;'
         self.cursor.execute_one(sql_query, (get_current_time(), self.etl_transaction_pk))
         return
+    
+    def get_api_pk(self):
+        sql_query = 'select api_pk from dim_api where trim(api_desc) = ?;'
+        self.cursor.execute_one(sql_query, (self.api_desc,))
+        return self.cursor.fetchone()[0]
+
+    # Called by dev to ensure the api doesn't hit limit, otherwise, raises; should be inserted in loops
+    def check_limits(self, request_date=None):
+        sql_query = "select limit_type, limit_amount from dim_api where api_pk = ?;"
+        self.cursor.execute_one(sql_query, (self.api_pk,))
+        limit_type, limit_amount = self.cursor.fetchone()
+
+        # Will need to add conditions if any other API you pull from doesn't have DAY limits (hours, minutes, etc.)
+        sql_query = "select count(*) from ft_api where api_pk = ? and request_date = ?;"
+        if request_date is None:
+            request_date = get_today_as_int()
+        self.cursor.execute_one(sql_query, (self.api_pk, request_date))
+        req = self.cursor.fetchone()[0]
+
+        if req >= limit_amount:
+            logging.warning(f'{self.api_desc} API Limit hit: {req}/{limit_amount}')
+            raise Exception(f'{self.api_desc} API request limit reached, halting')
+        else:
+            return True
+    
+    # Logs the api request and response code
+    def log_api_request(self, res):
+        sql_query = '''insert into ft_api (api_pk, etl_transaction_pk, request_date, response_code) values (?,?,?,?)'''
+        self.cursor.execute(sql_query, (self.api_pk, self.etl_transaction_pk, get_today_as_int(), res.status_code))
+
 
 #################################################################
-# API related
+# API specific
 #################################################################
-def get_api_pk(cursor, api_desc):
-    sql_query = 'select api_pk from dim_api where trim(api_desc) = ?;'
-    cursor.execute_one(sql_query, (api_desc,))
-    return cursor.fetchone()[0]
 
 def get_dim_api_record(cursor, api_pk):
     sql_query = 'select * from dim_api where api_pk = ?;'
     cursor.execute_one(sql_query, (api_pk,))
     return cursor.fetchone()    # Returns the entire tuple
 
-def log_api_request(cursor, parameters:tuple):
-    sql_query = '''insert into ft_api (api_pk, etl_transaction_pk, request_date, response_code) values (?,?,?,?)'''
-    cursor.execute(sql_query, parameters)
-    return cursor.fetchall()
-    
