@@ -1,0 +1,10 @@
+insert into dim_etl
+(etl_desc, active_ind, inactive_reason)
+values ('survey_list', 1, NULL)
+on conflict (etl_desc) do nothing;
+
+insert into dim_api
+(api_desc, reg_required, limit_type, limit_amount, doc_url)
+values ('bls_public', 0, 'day', 25, 'https://api.bls.gov/publicAPI/v2/')
+on conflict (api_desc) do nothing;
+
