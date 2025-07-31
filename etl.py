@@ -3,9 +3,7 @@
 #################################################################
 # Custom Modules
 #################################################################
-from utils.base_etl import BaseETL
 from utils.db_management import DatabaseManager
-from utils.sql_utils import read_sql_file
 from utils.logger_setup import init_logger
 
 #################################################################

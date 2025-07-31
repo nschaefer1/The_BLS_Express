@@ -33,7 +33,7 @@ class ETLStepRunner:
         return self.cursor.fetchone()[0] == 1
 
     def get_last_etl_load(self):
-        sql_query = 'select max(load_date) from ft_etl where etl_pk = ?;'
+        sql_query = 'select max(load_date) from ft_etl where etl_pk = ? and success_ind;'
         self.cursor.execute(sql_query, (self.etl_pk,))
         return self.cursor.fetchone()[0]
     
@@ -64,7 +64,7 @@ class ETLStepRunner:
         return etl_transaction_pk
 
     def log_etl_end(self):
-        sql_query = 'update ft_etl set end_time = ? where etl_transaction_pk = ?;'
+        sql_query = 'update ft_etl set end_time = ?, success_ind = 1 where etl_transaction_pk = ?;'
         self.cursor.execute(sql_query, (get_current_time(), self.etl_transaction_pk))
         self.cursor.connection.commit()
         return

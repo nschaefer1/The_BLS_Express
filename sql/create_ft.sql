@@ -4,6 +4,7 @@ create table if not exists ft_etl (
     load_date integer not null,
     start_time timestamp,
     end_time timestamp,
+    success_ind boolean default 0,
     foreign key (etl_pk) references dim_etl(etl_pk) on delete cascade
 );
 

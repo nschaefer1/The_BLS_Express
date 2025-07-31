@@ -6,7 +6,6 @@ import logging
 from utils.base_etl import BaseETL
 from utils.db_utils import ETLStepRunner
 from utils.api_utils import basic_json_get
-from utils.json_utils import write_json, read_json
 from utils.sql_utils import read_sql_file
 
 
