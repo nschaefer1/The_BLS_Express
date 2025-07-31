@@ -1,36 +1,50 @@
 
-# Prebuilt Libraries
-import pandas as pd
-import sys
-import os
 
-# Util Modules
-from utils.db_helper import open_conn
-from utils.sql_control import read_sql_file
+#################################################################
+# Custom Modules
+#################################################################
+from utils.base_etl import BaseETL
+from utils.db_management import DatabaseManager
+from utils.sql_utils import read_sql_file
+from utils.logger_setup import init_logger
 
+#################################################################
 # ETL Modules
-from bls_data.surveys.surveys import etl_call_surveys
+#################################################################
+from bls_data.surveys.surveys import SurveyListIngestion
+
+#################################################################
+# Main ETL Class
+#################################################################
+class ETL:
+
+    def __init__(self):
+        # Starting the logger
+        init_logger()
+        # Database connection and class
+        self.db = DatabaseManager()
+        # Run the ETL process
+        self.run_etl()
+        # Kill DB conn
+        self.kill_db_conn()
+
+    def kill_db_conn(self):
+        self.db.commit()
+        self.db.close()
+
+    def run_etl(self):
+        steps = [                       # Insert ETL steps here
+            SurveyListIngestion
+        ]
+        for stepClass in steps:
+            step = stepClass(self.db)
+            step.run_etl()
+
 
 
 #################################################################
-# Database Setup
+# Main Code Body
 #################################################################
+if __name__ == '__main__':
+    etl = ETL()
 
-# Ensure dimension tables exist
-with open_conn() as conn:
-    sql_query = read_sql_file('sql/create_dim.sql')
-    conn.executescript(sql_query)
-    sql_query = read_sql_file('sql/create_ft.sql')
-    conn.executescript(sql_query)
-    conn.commit()
-
-#################################################################
-# Seeding
-#################################################################
-
-# Surveys
-etl_call_surveys()
-
-# CU Variable & Series ETL
-from bls_data.surveys.cu.cu import etl_call_cu
-etl_call_cu()
