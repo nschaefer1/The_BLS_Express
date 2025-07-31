@@ -26,29 +26,49 @@ class DatabaseManager:
         # Database Structure
         self.executescript(read_sql_file('sql/create_dim.sql'))
         self.executescript(read_sql_file('sql/create_ft.sql'))
-        self.executescript(read_sql_file('sql/schema_script.sql'))
+        self.initialize_indexes()
         self.executescript(read_sql_file('sql/initial_dim_seeder.sql'))
         logging.info('Database class instantiated successfully and database configured')
         self.commit()
 
     def execute(self, query, params=None):
-        if params:
-            return self.cursor.execute(query, params).fetchall()
-        return self.cursor.execute(query).fetchall()
+        try:
+            if params:
+                return self.cursor.execute(query, params).fetchall()
+            return self.cursor.execute(query).fetchall()
+        except Exception as e:
+            self.conn.rollback()
+            logging.exception('Execute failed, transaction rolled back.')
+            raise
     
     def execute_one(self, query, params=None):
-        if params:
-            return self.cursor.execute(query, params).fetchone()
-        return self.cursor.execute(query).fetchone()
+        try:
+            if params:
+                return self.cursor.execute(query, params).fetchone()
+            return self.cursor.execute(query).fetchone()
+        except Exception as e:
+            self.conn.rollback()
+            logging.exception('Execute failed, transaction rolled back.')
+            raise
 
     def executemany(self, query, params):
-        val = params
-        if isinstance(params, pd.DataFrame):
-            val = [tuple(row) for row in val.itertuples(index=False, name=None)]
-        self.cursor.executemany(query, val)
+        try: 
+            val = params
+            if isinstance(params, pd.DataFrame):
+                val = [tuple(row) for row in val.itertuples(index=False, name=None)]
+            self.cursor.executemany(query, val)
+        except Exception as e:
+            self.conn.rollback()
+            logging.exception('Execute failed, transaction rolled back.')
+            raise
     
     def executescript(self, query):
-        self.cursor.executescript(query)
+        try:
+            self.cursor.executescript(query)
+        except Exception as e:
+            self.conn.rollback()
+            logging.exception('Execute failed, transaction rolled back.')
+            raise
         
     def close(self):
         logging.info('Database connection closing')
@@ -63,6 +83,30 @@ class DatabaseManager:
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
+    def initialize_indexes(self):
+        index_definitions = [
+            ("idx_ft_etl_etl_pk", "CREATE INDEX idx_ft_etl_etl_pk ON ft_etl(etl_pk);"),
+            ("idx_ft_api_api_pk", "CREATE INDEX idx_ft_api_api_pk ON ft_api(api_pk);"),
+            ("idx_ft_api_etl_transaction_pk", "CREATE INDEX idx_ft_api_etl_transaction_pk ON ft_api(etl_transaction_pk);"),
+            ("idx_dim_survey_api_transaction_pk", "CREATE INDEX idx_dim_survey_api_transaction_pk ON ft_api(api_transaction_pk);"),
+            ("idx_dim_survey_etl_transaction_pk", "CREATE INDEX idx_dim_survey_etl_transaction_pk ON ft_etl(etl_transaction_pk);")
+        ]       
+        for index_name, ddl in index_definitions:
+            try:
+                self.cursor.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='index' AND name=?;",
+                    (index_name,)
+                )
+                if not self.cursor.fetchone():
+                    self.cursor.execute(ddl)
+                    self.conn.commit()
+                    logging.info(f"Created index: {index_name}")
+                else:
+                    logging.debug(f"Index already exists: {index_name}")
+            except Exception as e:
+                self.conn.rollback()
+                logging.exception(f"Failed to create index: {index_name}")
+                raise
 
 
 
