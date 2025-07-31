@@ -14,6 +14,7 @@ from utils.date_utils import get_today_as_int
 #################################################################
 # Database Manager Class
 #################################################################
+
 class DatabaseManager:
 
     db_path = 'database.db'
