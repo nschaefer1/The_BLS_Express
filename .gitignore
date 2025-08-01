@@ -3,6 +3,7 @@ secret/*.txt
 
 __pycache__
 temp.log
+archive
 
 etl_log.txt
 testing.py
