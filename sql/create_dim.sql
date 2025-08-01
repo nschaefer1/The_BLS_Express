@@ -20,8 +20,10 @@ create table if not exists dim_survey (
     survey_pk integer not null unique primary key,
     survey_abb varchar(2) not null unique,
     survey_desc text not null,
+
     api_transaction_pk integer,
     etl_transaction_pk integer,
     foreign key (api_transaction_pk) references ft_api(api_transaction_pk),
     foreign key (etl_transaction_pk) references ft_etl(etl_transaction_pk)
 );
+
