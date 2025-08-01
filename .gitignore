@@ -2,7 +2,6 @@ secret/
 secret/*.txt
 
 __pycache__
-dumps
 temp.log
 
 etl_log.txt
