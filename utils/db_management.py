@@ -26,8 +26,21 @@ class DatabaseManager:
         # Database Structure
         self.executescript(read_sql_file('sql/create_dim.sql'))
         self.executescript(read_sql_file('sql/create_ft.sql'))
+
+        # Survey DB Structure
+        paths =[
+            'sql/cu/cu_dim.sql'
+        ]
+        for path in paths:
+            self.executescript(read_sql_file(path))
+
+        # Initialization of the Indexes and dim seeders
         self.initialize_indexes()
         self.executescript(read_sql_file('sql/initial_dim_seeder.sql'))
+
+
+
+        # Logging
         logging.info('Database class instantiated successfully and database configured')
         self.commit()
 
@@ -86,10 +99,18 @@ class DatabaseManager:
     def initialize_indexes(self):
         index_definitions = [
             ("idx_ft_etl_etl_pk", "CREATE INDEX idx_ft_etl_etl_pk ON ft_etl(etl_pk);"),
+
             ("idx_ft_api_api_pk", "CREATE INDEX idx_ft_api_api_pk ON ft_api(api_pk);"),
             ("idx_ft_api_etl_transaction_pk", "CREATE INDEX idx_ft_api_etl_transaction_pk ON ft_api(etl_transaction_pk);"),
-            ("idx_dim_survey_api_transaction_pk", "CREATE INDEX idx_dim_survey_api_transaction_pk ON ft_api(api_transaction_pk);"),
-            ("idx_dim_survey_etl_transaction_pk", "CREATE INDEX idx_dim_survey_etl_transaction_pk ON ft_etl(etl_transaction_pk);")
+
+            ("idx_dim_survey_api_transaction_pk", "CREATE INDEX idx_dim_survey_api_transaction_pk ON dim_survey(api_transaction_pk);"),
+            ("idx_dim_survey_etl_transaction_pk", "CREATE INDEX idx_dim_survey_etl_transaction_pk ON dim_survey(etl_transaction_pk);"),
+
+            ("idx_cu_dim_area_survey_pk", "CREATE INDEX idx_cu_dim_area_survey_pk ON cu_dim_area(survey_pk);"),
+            ("idx_cu_dim_area_etl_transaction_pk", "CREATE INDEX idx_cu_dim_area_etl_transaction_pk ON cu_dim_area(etl_transaction_pk);"),
+            
+            ("idx_cu_dim_item_survey_pk", "CREATE INDEX idx_cu_dim_item_survey_pk ON cu_dim_item(survey_pk);"),
+            ("idx_cu_dim_item_etl_transaction_pk", "CREATE INDEX idx_cu_dim_item_etl_transaction_pk ON cu_dim_item(etl_transaction_pk);")
         ]       
         for index_name, ddl in index_definitions:
             try:

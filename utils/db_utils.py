@@ -110,3 +110,7 @@ def get_dim_api_record(cursor, api_pk):
     cursor.execute(sql_query, (api_pk,))
     return cursor.fetchone()    # Returns the entire tuple
 
+def get_survey_pk(cursor, survey_abb):
+    sql_query = 'select survey_pk from dim_survey where trim(survey_abb) = ?;'
+    cursor.execute(sql_query, (survey_abb,))
+    return cursor.fetchone()[0]
