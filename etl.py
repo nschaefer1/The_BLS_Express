@@ -10,6 +10,7 @@ from utils.logger_setup import init_logger
 # ETL Modules
 #################################################################
 from bls_data.surveys.surveys import SurveyListIngestion
+from bls_data.surveys.cu.cu import CUVariableIngestion
 
 #################################################################
 # Main ETL Class
@@ -32,10 +33,11 @@ class ETL:
 
     def run_etl(self):
         steps = [                       # Insert ETL steps here
-            SurveyListIngestion
+            SurveyListIngestion,
+            CUVariableIngestion
         ]
-        for stepClass in steps:
-            step = stepClass(self.db)
+        for StepClass in steps:
+            step = StepClass(self.db)
             step.run_etl()
 
 

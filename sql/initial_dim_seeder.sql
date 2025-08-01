@@ -8,3 +8,7 @@ insert into dim_api
 values ('bls_public', 0, 'day', 25, 'https://api.bls.gov/publicAPI/v2/')
 on conflict (api_desc) do nothing;
 
+insert into dim_etl
+(etl_desc, active_ind, inactive_reason)
+values ('cu_variable_ingestion', 1, NULL)
+on conflict (etl_desc) do nothing;

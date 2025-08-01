@@ -1,313 +1,75 @@
 import pandas as pd
-import numpy as np
-import json
-import requests
+import logging
 from datetime import date
 
-from utils.dump_control import lol_dumping, write_txt_list, read_txt, write_json
-from utils.db_helper import open_conn, timestamp_outside_window, process_etl_table, current_window_bounds, today_bounds
-from utils.sql_control import read_sql_file
-from utils.api_helper import check_limits
 
-def etl_call_cu():
+# Helper Modules
+from utils.base_etl import BaseETL
+from utils.db_utils import ETLStepRunner, get_survey_pk
+from utils.api_utils import basic_json_get
+from utils.sql_utils import read_sql_file
 
-    ####################################################################################################
-    # Variable Loads
-    ####################################################################################################
-    desc = 'cu_variable_load'
-    with open_conn() as conn:
-        ####################################################################################################
-        # Grab Survey ID
-        ####################################################################################################
-        cursor = conn.cursor()
-        cursor.execute(read_sql_file('sql/survey_pk.sql'), ('CU',))
-        survey_id = cursor.fetchone()[0]
 
-        ####################################################################################################
-        # Check to see if we already did an ETL this month
-        ####################################################################################################
-        cursor.execute(read_sql_file('sql/check_etl_load.sql'), (desc,))
-        ts = cursor.fetchone()[0]
-        if (ts is None) or (ts and timestamp_outside_window(ts)):
-            
-            ####################################################################################################
-            # Area Code ETL
-            ####################################################################################################
-            data = pd.read_csv('bls_data/surveys/cu/dumps/area.txt', delimiter='\t')
-            data = data[['area_code', 'area_name']]
-            process_etl_table(
-                data,
-                'sql/cu/seed_area.sql',
-                'bls_data/new_records/cu_dim_area.csv',
-                cursor,
-                survey_id
-            )
+class CUVariableIngestion(BaseETL):
+
+    etl_desc = 'cu_variable_ingestion'
+    survey_abb = 'CU'
+    
+    def __init__(self, db_manager):
+        self.db = db_manager
         
-            ####################################################################################################
-            # Base Code ETL
-            ####################################################################################################
-            data = pd.read_csv('bls_data/surveys/cu/dumps/base.txt', delimiter='\t')
-            data = data[['base_code', 'base_name']]
-            process_etl_table(
-                data,
-                'sql/cu/seed_base.sql',
-                'bls_data/new_records/cu_dim_base.csv',
-                cursor,
-                survey_id
-            )
-
-            ####################################################################################################
-            # Item Code ETL
-            ####################################################################################################
-            data = pd.read_csv('bls_data/surveys/cu/dumps/item.txt', delimiter='\t')
-            data = data[['item_code', 'item_name']]
-            process_etl_table(
-                data,
-                'sql/cu/seed_item.sql',
-                'bls_data/new_records/cu_dim_item.csv',
-                cursor,
-                survey_id
-            )
-            
-            ####################################################################################################
-            # Periodicity ETL
-            ####################################################################################################
-            data = pd.read_csv('bls_data/surveys/cu/dumps/periodicity.txt', delimiter='\t')
-            data = data[['periodicity_code', 'periodicity_name']]
-            process_etl_table(
-                data,
-                'sql/cu/seed_periodicity.sql',
-                'bls_data/new_records/cu_dim_periodicity.csv',
-                cursor,
-                survey_id
-            )
-
-            ####################################################################################################
-            # Seasonal ETL
-            ####################################################################################################
-            data = pd.read_csv('bls_data/surveys/cu/dumps/seasonal.txt', delimiter='\t')
-            data = data[['seasonal_code', 'seasonal_text']]
-            process_etl_table(
-                data,
-                'sql/cu/seed_seasonal.sql',
-                'bls_data/new_records/cu_dim_seasonal.csv',
-                cursor,
-                survey_id
-            )
-
-            ####################################################################################################
-            # Update ETL Loading
-            ####################################################################################################
-
-            cursor.execute(read_sql_file('sql/insert_etl_load.sql'), (desc,))
-            print('Variables Loaded')
-
-
-    ####################################################################################################
-    # Series Loads
-    ####################################################################################################
-    desc = 'cu_series_load'
-    with open_conn() as conn:
-        ####################################################################################################
-        # Grab Survey ID
-        ####################################################################################################
-        cursor = conn.cursor()
-        cursor.execute(read_sql_file('sql/survey_pk.sql'), ('CU',))
-        survey_id = cursor.fetchone()[0]
-
-        ####################################################################################################
-        # Check to see if we already did an ETL this month
-        ####################################################################################################
-        cursor.execute(read_sql_file('sql/check_etl_load.sql'), (desc,))
-        ts = cursor.fetchone()[0]
-        if (ts is None) or (ts and timestamp_outside_window(ts)):
-            
-            ####################################################################################################
-            # Unique Series ETL
-            ####################################################################################################
-            data = pd.read_csv('bls_data/surveys/cu/dumps/series.txt', delimiter='\t')
-            data.columns = data.columns.str.strip()
-            data = data[['series_id', 'seasonal', 'periodicity_code', 'area_code', 'item_code', 'base_code', 'series_title', 'end_year', 'end_period']]
-            process_etl_table(
-                data,
-                'sql/cu/seed_series.sql',
-                'bls_data/new_records/cu_series.csv',
-                cursor,
-                survey_id
-            )
-
-            cursor.execute(read_sql_file('sql/cu/series_check.sql'))
-            returned = cursor.fetchall()
-            if returned:
-                lol_dumping(returned, 'bls_data/stale_records.csv')
-
-            ####################################################################################################
-            # Update ETL Loading
-            ####################################################################################################
-
-            cursor.execute(read_sql_file('sql/insert_etl_load.sql'), (desc,))
-            print('Series Loaded')
-
-
-
-    ####################################################################################################
-    # Series Pulls and ETL
-    ####################################################################################################
-    api_pull = ('cu_batch', 0)
-    etl_load = ('cu_series_batch',)
-
-    with open_conn() as conn:
-        ####################################################################################################
-        # Connection Setup
-        ####################################################################################################
-        cursor = conn.cursor()
-
-        # Grab the start and end date in the current acceptable window
-        start, end = current_window_bounds()
-
-        # Execute the query and output the "eligible for update" series IDs
-        cursor.execute(read_sql_file('sql/cu/get_series_to_update.sql'), (start,))
-        series_ids = [row[0] for row in cursor.fetchall()]
-
-        ####################################################################################################
-        # Begin Pulls and ETL
-        ####################################################################################################
-        failed_series = []
-        for i in range(0, len(series_ids), 50):
-            # Batches of 50
-            batch = series_ids[i:i+50]
-
-            # Check how many pulls to the API we've done today
-            if check_limits(cursor):
-                raise Exception('API Limit Reached - Halting ETL')
+        # Starting ETL
+        self.etl_step_runner = ETLStepRunner(self.db.cursor, self.etl_desc)
+        if not self.etl_step_runner.active:
+            logging.warning(f'{self.etl_desc} ineligible for run')
+            return
         
-            # Pull & GET Request
-            url = 'https://api.bls.gov/publicAPI/v2/timeseries/data/'
-            headers = {
-                'Content-type': 'application/json'
-            }
-            data = {
-                'seriesid': batch,
-                'startyear': date.today().year - 15,
-                'endyear': date.today().year,
-                'registrationkey': read_txt('secret/keys.txt')
-            }
-            response = requests.post(url, data=json.dumps(data), headers=headers)
-            result = response.json()
+        # Grab the primary key of the survey
+        self.survey_pk = get_survey_pk(self.db.cursor, self.survey_abb)
 
-            # Record the API pull
-            cursor.execute(read_sql_file('sql/insert_api_pull.sql'), api_pull)
-            conn.commit()   # Commiting after we update the api pull request to ensure we count it
+    def run_etl(self):
+        with self.etl_step_runner as esr:
+            # Load variables
+            self._var_load('bls_data/surveys/cu/dumps/area.txt', ['area_code', 'area_name'], esr, 'sql/cu/area_seeder.sql')
+            self._var_load('bls_data/surveys/cu/dumps/item.txt', ['item_code', 'item_name'], esr, 'sql/cu/item_seeder.sql')
+            # Load Series
+            self._series_load(esr)       
+            # Validation
+            self._validation()
+            logging.info(f'{self.etl_desc} ETL Process Complete')   
 
-            # Check the statuc of the pull
-            if not response.ok:
-                failed_series.extend(batch)
-                continue # continue to the next iteration if we fail
+    def _var_load(self,
+                  data_file,
+                  columns_selected,
+                  esr,
+                  seeder_path):
+        # Grab the data
+        data = pd.read_csv(data_file, sep='\t')
+        # Strip column names
+        data.columns = [col.strip() for col in data.columns]
+        # Grab the columns the dev wants and prep for load
+        data = data[columns_selected]
+        data['survey_pk'] = self.survey_pk
+        data['etl_transaction_pk'] = esr.etl_transaction_pk
+        # Load into the database (can pass this in as dataframe, db helper handles itertuples)
+        self.db.executemany(read_sql_file(seeder_path), data)
 
-            # Filter the resulting JSON and begin loading
-            result = result['Results']['series']
-            for series in result:
-                rows = []   # List that will be iterated over for the insert statement
-                sid = series['seriesID']
-                # Grab the primary key for the series ID lookup here
-                cursor.execute('select series_id from cu_dim_series where trim(full_series_id)=?;', (sid,))
-                survey_id = cursor.fetchone()[0]
-                for point in series['data']:
-                    rows.append((   
-                        survey_id,
-                        point['year'],
-                        point['period'],
-                        point['value']
-                    ))
-                
-                # ETL on the one series
-                cursor.executescript(read_sql_file('sql/cu/cu_ft_stage.sql')) # Stage Creation
-                cursor.executemany(read_sql_file('sql/cu/cu_ft_load.sql'), rows) # Load Into Stage
-                cursor.executescript(read_sql_file('sql/cu/cu_ft_merge.sql')) # Merge into main
-                cursor.execute(read_sql_file('sql/cu/cu_ft_updated.sql'), (survey_id,)) # Update the series id
-                cursor.execute(read_sql_file('sql/insert_etl_load.sql'), etl_load) # document we performed a batch load (not too useful in future but need trail)
-                conn.commit()   # Commit
-            print(f'Batch {i} of {len(series_ids)} started')
-
-        ####################################################################################################
-        # Reattempt ETL and pulls for Initial Fails
-        ####################################################################################################
-        final_fails = []
-        for i in range(0, len(failed_series), 50):
-            # Batches of 50
-            batch = failed_series[i:i+50]
-
-            # Check how many pulls to the API we've done today
-            if check_limits(cursor):
-                raise Exception('API Limit Reached - Halting ETL')
-        
-            # Pull & GET Request
-            url = 'https://api.bls.gov/publicAPI/v2/timeseries/data/'
-            headers = {
-                'Content-type': 'application/json'
-            }
-            data = {
-                'seriesid': batch,
-                'startyear': date.today().year - 15,
-                'endyear': date.today().year,
-                'registrationkey': read_txt('secret/keys.txt')
-            }
-            response = requests.post(url, data=json.dumps(data), headers=headers)
-            result = response.json()
-
-            # Record the API pull
-            cursor.execute(read_sql_file('sql/insert_api_pull.sql'), api_pull)
-            conn.commit()   # Commiting after we update the api pull request to ensure we count it
-
-            # Check the statuc of the pull
-            if not response.ok:
-                final_fails.extend(batch)
-                continue # continue to the next iteration if we fail
-
-            # Filter the resulting JSON and begin loading
-            result = result['Results']['series']
-            for series in result:
-                rows = []   # List that will be iterated over for the insert statement
-                sid = series['seriesID']
-                # Grab the primary key for the series ID lookup here
-                cursor.execute('select series_id from cu_dim_series where full_series_id=?;', (sid,))
-                survey_id = cursor.fetchone()[0]
-                for point in series['data']:
-                    rows.append((   
-                        survey_id,
-                        point['year'],
-                        point['period'],
-                        point['value']
-                    ))
-                    
-                
-                # ETL on the one series
-                cursor.executescript(read_sql_file('sql/cu/cu_ft_stage.sql')) # Stage Creation
-                cursor.executemany(read_sql_file('sql/cu/cu_ft_load.sql'), rows) # Load Into Stage
-                cursor.executescript(read_sql_file('sql/cu/cu_ft_merge.sql')) # Merge into main
-                cursor.execute(read_sql_file('sql/cu/cu_ft_updated.sql'), (survey_id,)) # Update the series id
-                cursor.execute(read_sql_file('sql/insert_etl_load.sql'), etl_load) # document we performed a batch load (not too useful in future but need trail)
-                conn.commit()   # Commit
-            print(f'Batch {i} of failed {len(failed_series)} started')
-
-    ####################################################################################################
-    # Dump any final fails
-    ####################################################################################################
-
-    write_txt_list(final_fails, 'bls_data/failed_loads/failed_loads.txt')    
-    print('Series Data Loaded')        
-
-#################################################################
-# ETL Eligibility Function
-#################################################################
-def cu_elig_report():
-    with open_conn() as conn:
-        cursor = conn.cursor()
-        start, end = current_window_bounds()
-        cursor.execute(read_sql_file('sql/cu/get_series_to_update.sql'), (start,))
-        series_ids = [row[0] for row in cursor.fetchall()]
-
-        if len(series_ids) > 0:
-            return True
-        else:
-            return False
+    def _series_load(self, esr):
+        # Grab data
+        data = pd.read_csv('bls_data/surveys/cu/dumps/series.txt', sep='\t')
+        data.columns = [col.strip() for col in data.columns]
+        # Filter for monthly loads and the most recent 15 years of data including YTD
+        data = data[(data['periodicity_code'] == 'R') & (data['end_year'] >= date.today().year - 14)]
+        # Grab the columns we want
+        data = data[['series_id', 'series_title', 'area_code', 'item_code', 'base_period']]
+        data['survey_pk'] = self.survey_pk
+        data['etl_transaction_pk'] = esr.etl_transaction_pk
+        # Load into db
+        self.db.executemany(read_sql_file('sql/cu/series_seeder.sql'), data)
+    
+    def _validation(self):
+        # Grab any stale records
+        stale_records = self.db.execute(read_sql_file('sql/cu/validation.sql'))
+        if stale_records:
+            df = pd.DataFrame(stale_records)
+            df.to_csv('bls_data/stale_records/cu_series_stale.csv', index=False, header=False)
