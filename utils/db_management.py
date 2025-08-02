@@ -29,7 +29,7 @@ class DatabaseManager:
 
         # Survey DB Structure
         paths =[
-            'sql/cu/cu_tables.sql'
+            'sql/cu/create_tables.sql'
         ]
         for path in paths:
             self.executescript(read_sql_file(path))

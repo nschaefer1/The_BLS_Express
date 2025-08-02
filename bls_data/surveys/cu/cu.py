@@ -8,7 +8,7 @@ from datetime import date
 # Helper Modules
 from utils.base_etl import BaseETL
 from utils.date_utils import get_today_as_int
-from utils.db_utils import ETLStepRunner, get_survey_pk, get_eligible_series, get_series_pk
+from utils.db_utils import ETLStepRunner, get_survey_pk, get_eligible_series, get_series_pk, update_to_mark_error, update_to_mark_updated
 from utils.api_utils import post_multiple_series
 from utils.sql_utils import read_sql_file
 from utils.txt_utils import write_txt
@@ -73,6 +73,11 @@ class CUVariableIngestion(BaseETL):
         # Grab any stale records
         stale_records = self.db.execute(read_sql_file('sql/cu/validation.sql'))
         if stale_records:
+            for row in stale_records:
+                series_pk = row[0]
+                update_to_mark_error(self.db.cursor, 'cu_dim_series', 'Missing Mapping', series_pk)
+            self.db.commit()
+            logging.warning(f'{self.etl_desc} has {len(stale_records)} series marked inactive due to mapping issues')
             df = pd.DataFrame(stale_records)
             df.to_csv('bls_data/stale_records/cu_series_stale.csv', index=False, header=False)
 
@@ -143,12 +148,12 @@ class CUSeriesETL(BaseETL):
             df['api_transaction_pk'] = esr.api_transaction_pk
             df['etl_transaction_pk'] = esr.etl_transaction_pk
             self.db.executemany(read_sql_file('sql/cu/ft_insert.sql'), df)
-            self.db.execute(read_sql_file('sql/cu/mark_updated.sql'), (get_today_as_int(), series_pk))
+            update_to_mark_updated(self.db.cursor, 'cu_dim_series', get_today_as_int(), series_pk)
     
     def _mark_errors(self, fails):
         for item in fails:
             series_pk = get_series_pk(self.db.cursor, 'cu_dim_series', item.strip())
-            self.db.execute(read_sql_file('sql/cu/mark_error.sql') ('Failed Series Pull', series_pk))
+            update_to_mark_error(self.db.cursor, 'cu_dim_series', 'Failed Series Pull', series_pk)
     
                 
     

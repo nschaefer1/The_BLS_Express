@@ -128,3 +128,11 @@ def get_series_pk(cursor, table, series_id):
     cursor.execute(sql_query, (series_id,))
     result = cursor.fetchone()
     return result[0] if result else None
+
+def update_to_mark_updated(cursor, table, update_date, series_pk):
+    sql_query = f'update {table} set last_successful_update = ? where series_pk = ?;'
+    cursor.execute(sql_query, (update_date, series_pk))
+
+def update_to_mark_error(cursor, table, reason, series_pk):
+    sql_query = f'update {table} set active_ind = 0, inactive_reason = ? where series_pk = ?;'
+    cursor.execute(sql_query, (reason, series_pk))
