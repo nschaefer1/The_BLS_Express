@@ -42,3 +42,18 @@ create table if not exists cu_dim_series (
     foreign key (survey_pk) references dim_survey(survey_pk),
     foreign key (etl_transaction_pk) references ft_etl(etl_transaction_pk)
 );
+
+create table if not exists cu_ft_series (
+    ft_transaction_pk integer not null unique primary key,
+    yr integer not null,
+    mth text not null,
+    val decimal not null,
+    series_pk integer not null,
+    api_transaction_pk integer,
+    etl_transaction_pk integer,
+
+    foreign key (series_pk) references cu_dim_series(series_pk) on delete cascade,
+    foreign key (api_transaction_pk) references ft_api(api_transaction_pk) on delete cascade,
+    foreign key (etl_transaction_pk) references ft_etl(etl_transaction_pk) on delete cascade,
+    unique(series_pk, yr, mth)
+);

@@ -29,7 +29,7 @@ class DatabaseManager:
 
         # Survey DB Structure
         paths =[
-            'sql/cu/cu_dim.sql'
+            'sql/cu/cu_tables.sql'
         ]
         for path in paths:
             self.executescript(read_sql_file(path))
@@ -37,6 +37,7 @@ class DatabaseManager:
         # Initialization of the Indexes and dim seeders
         self.initialize_indexes()
         self.executescript(read_sql_file('sql/initial_dim_seeder.sql'))
+        self.executescript(read_sql_file('sql/create_view.sql'))
 
 
 

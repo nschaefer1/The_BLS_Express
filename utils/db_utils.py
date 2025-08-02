@@ -114,3 +114,17 @@ def get_survey_pk(cursor, survey_abb):
     sql_query = 'select survey_pk from dim_survey where trim(survey_abb) = ?;'
     cursor.execute(sql_query, (survey_abb,))
     return cursor.fetchone()[0]
+
+def get_eligible_series(cursor, survey_pk, date_limit:int = None):
+    if date_limit is None:
+        date_limit, _ = get_curr_window_bounds(as_int=True)
+    sql_query = 'select series_id from v_active_series where survey_pk = ? and (last_successful_update < ? or last_successful_update is null);'
+    cursor.execute(sql_query, (survey_pk, date_limit))
+    items = cursor.fetchall()
+    return [x[0] for x in items]
+
+def get_series_pk(cursor, table, series_id):
+    sql_query = f'select series_pk from {table} where trim(series_id) = ?;'
+    cursor.execute(sql_query, (series_id,))
+    result = cursor.fetchone()
+    return result[0] if result else None

@@ -12,3 +12,13 @@ insert into dim_etl
 (etl_desc, active_ind, inactive_reason)
 values ('cu_variable_ingestion', 1, NULL)
 on conflict (etl_desc) do nothing;
+
+insert into dim_etl
+(etl_desc, active_ind, inactive_reason)
+values ('cu_series_etl', 1, NULL)
+on conflict (etl_desc) do nothing;
+
+insert into dim_api
+(api_desc, reg_required, limit_type, limit_amount, doc_url)
+values ('bls_private', 1, 'day', 500, 'https://www.bls.gov/developers/api_signature_v2.htm')
+on conflict (api_desc) do nothing;

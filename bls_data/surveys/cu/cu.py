@@ -1,13 +1,17 @@
 import pandas as pd
 import logging
+import json
+import requests
 from datetime import date
 
 
 # Helper Modules
 from utils.base_etl import BaseETL
-from utils.db_utils import ETLStepRunner, get_survey_pk
-from utils.api_utils import basic_json_get
+from utils.date_utils import get_today_as_int
+from utils.db_utils import ETLStepRunner, get_survey_pk, get_eligible_series, get_series_pk
+from utils.api_utils import post_multiple_series
 from utils.sql_utils import read_sql_file
+from utils.txt_utils import write_txt
 
 
 class CUVariableIngestion(BaseETL):
@@ -17,17 +21,15 @@ class CUVariableIngestion(BaseETL):
     
     def __init__(self, db_manager):
         self.db = db_manager
-        
-        # Starting ETL
         self.etl_step_runner = ETLStepRunner(self.db.cursor, self.etl_desc)
-        if not self.etl_step_runner.active:
-            logging.warning(f'{self.etl_desc} ineligible for run')
-            return
         
         # Grab the primary key of the survey
         self.survey_pk = get_survey_pk(self.db.cursor, self.survey_abb)
 
     def run_etl(self):
+        if not self.etl_step_runner.active:
+            logging.warning(f'{self.etl_desc} ineligible for run')
+            return
         with self.etl_step_runner as esr:
             # Load variables
             self._var_load('bls_data/surveys/cu/dumps/area.txt', ['area_code', 'area_name'], esr, 'sql/cu/area_seeder.sql')
@@ -73,3 +75,80 @@ class CUVariableIngestion(BaseETL):
         if stale_records:
             df = pd.DataFrame(stale_records)
             df.to_csv('bls_data/stale_records/cu_series_stale.csv', index=False, header=False)
+
+
+class CUSeriesETL(BaseETL):
+
+    etl_desc = 'cu_series_etl'
+    api_desc = 'bls_private'
+    survey_abb = 'CU'
+
+    def __init__(self, db_manager):
+        self.db = db_manager
+        self.etl_step_runner = ETLStepRunner(self.db.cursor, self.etl_desc, self.api_desc)
+
+        # Grab the primary key of the survey
+        self.survey_pk = get_survey_pk(self.db.cursor, self.survey_abb)
+
+    def run_etl(self):
+        if not self.etl_step_runner.active:
+            logging.warning(f'{self.etl_desc} ineligible for run')
+            return
+        with self.etl_step_runner as esr:
+            series_ids = get_eligible_series(self.db.cursor, self.survey_pk)
+            # First Pass
+            failed_ids = []
+            for i in range(0, len(series_ids), 50):
+                batch = series_ids[i:i+50]
+                esr.check_limits()
+                series_dataframes, invalid_series, status_code = post_multiple_series(batch)
+                esr.log_api_request(status_code)
+                self._validation(series_dataframes, status_code)
+                failed_ids.extend(invalid_series)
+                self._load(series_dataframes, esr)
+                logging.info(f'First Pass of {self.etl_desc} ETL {i/len(series_ids):.1%} complete')
+            # Second Pass
+            complete_fail = []
+            for i in range(0, len(failed_ids), 50):
+                batch = failed_ids[i:i+50]
+                esr.check_limits()
+                series_dataframes, invalid_series, status_code = post_multiple_series(batch)
+                esr.log_api_request(status_code)
+                self._validation(series_dataframes, status_code)
+                complete_fail.extend(invalid_series)
+                self._load(series_dataframes, esr)
+                logging.info(f'Second Pass of {self.etl_desc} ETL {i/len(failed_ids):.1%} complete')
+            
+            if complete_fail:
+                self._mark_errors(complete_fail)
+                self.db.commit()
+                logging.error(f'{self.etl_desc} ETL Process Complete with {len(complete_fail)} series failure')
+                write_txt(complete_fail, 'bls_data/cu_failed_loads.txt')
+            else:
+                self.db.commit()
+                logging.info(f'{self.etl_desc} ETL Process Complete')
+
+    def _validation(self, series_dataframes, status_code):
+        if status_code != 200:
+            logging.critical(f'Failure status code [{status_code}] in [{self.etl_desc}] from [{self.api_desc}]')
+            raise Exception(f'Failure status code [{status_code}] in [{self.etl_desc}] from [{self.api_desc}]')
+        if not series_dataframes:
+            logging.critical(f'No data returned in {self.etl_desc} from {self.api_desc}')
+            raise Exception(f'No data returned in {self.etl_desc} from {self.api_desc}')
+        
+    def _load(self, series_dataframes, esr):
+        for series_id, df in series_dataframes.items():
+            series_pk = get_series_pk(self.db.cursor, 'cu_dim_series', series_id.strip())
+            df['series_pk'] = series_pk
+            df['api_transaction_pk'] = esr.api_transaction_pk
+            df['etl_transaction_pk'] = esr.etl_transaction_pk
+            self.db.executemany(read_sql_file('sql/cu/ft_insert.sql'), df)
+            self.db.execute(read_sql_file('sql/cu/mark_updated.sql'), (get_today_as_int(), series_pk))
+    
+    def _mark_errors(self, fails):
+        for item in fails:
+            series_pk = get_series_pk(self.db.cursor, 'cu_dim_series', item.strip())
+            self.db.execute(read_sql_file('sql/cu/mark_error.sql') ('Failed Series Pull', series_pk))
+    
+                
+    
