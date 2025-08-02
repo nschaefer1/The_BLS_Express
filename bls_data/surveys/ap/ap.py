@@ -32,8 +32,8 @@ class APVariableIngestion(BaseETL):
             return
         with self.etl_step_runner as esr:
             # Load variables
-            self._var_load('bls_data/surveys/ap/dumps/area.txt', ['area_code', 'area_name'], esr, 'sql/cu/area_seeder.sql')
-            self._var_load('bls_data/surveys/ap/dumps/item.txt', ['item_code', 'item_name'], esr, 'sql/cu/item_seeder.sql')
+            self._var_load('bls_data/surveys/ap/dumps/area.txt', ['area_code', 'area_name'], esr, 'sql/ap/area_seeder.sql')
+            self._var_load('bls_data/surveys/ap/dumps/item.txt', ['item_code', 'item_name'], esr, 'sql/ap/item_seeder.sql')
             # Load Series
             self._series_load(esr)       
             # Validation
@@ -58,35 +58,35 @@ class APVariableIngestion(BaseETL):
 
     def _series_load(self, esr):
         # Grab data
-        data = pd.read_csv('bls_data/surveys/cu/dumps/series.txt', sep='\t')
+        data = pd.read_csv('bls_data/surveys/ap/dumps/series.txt', sep='\t')
         data.columns = [col.strip() for col in data.columns]
         # Filter for monthly loads and the most recent 15 years of data including YTD
-        data = data[(data['periodicity_code'] == 'R') & (data['end_year'] >= date.today().year - 14)]
+        data = data[(data['end_year'] >= date.today().year - 14)]
         # Grab the columns we want
-        data = data[['series_id', 'series_title', 'area_code', 'item_code', 'base_period']]
+        data = data[['series_id', 'series_title', 'area_code', 'item_code']]
         data['survey_pk'] = self.survey_pk
         data['etl_transaction_pk'] = esr.etl_transaction_pk
         # Load into db
-        self.db.executemany(read_sql_file('sql/cu/series_seeder.sql'), data)
+        self.db.executemany(read_sql_file('sql/ap/series_seeder.sql'), data)
     
     def _validation(self):
         # Grab any stale records
-        stale_records = self.db.execute(read_sql_file('sql/cu/validation.sql'))
+        stale_records = self.db.execute(read_sql_file('sql/ap/validation.sql'))
         if stale_records:
             for row in stale_records:
                 series_pk = row[0]
-                update_to_mark_error(self.db.cursor, 'cu_dim_series', 'Missing Mapping', series_pk)
+                update_to_mark_error(self.db.cursor, 'ap_dim_series', 'Missing Mapping', series_pk)
             self.db.commit()
             logging.warning(f'{self.etl_desc} has {len(stale_records)} series marked inactive due to mapping issues')
             df = pd.DataFrame(stale_records)
-            df.to_csv('bls_data/stale_records/cu_series_stale.csv', index=False, header=False)
+            df.to_csv('bls_data/stale_records/ap_series_stale.csv', index=False, header=False)
 
 
 class APSeriesETL(BaseETL):
 
-    etl_desc = 'cu_series_etl'
+    etl_desc = 'ap_series_etl'
     api_desc = 'bls_private'
-    survey_abb = 'CU'
+    survey_abb = 'AP'
 
     def __init__(self, db_manager):
         self.db = db_manager
@@ -128,7 +128,7 @@ class APSeriesETL(BaseETL):
                 self._mark_errors(complete_fail)
                 self.db.commit()
                 logging.error(f'{self.etl_desc} ETL Process Complete with {len(complete_fail)} series failure')
-                write_txt(complete_fail, 'bls_data/cu_failed_loads.txt')
+                write_txt(complete_fail, 'bls_data/ap_failed_loads.txt')
             else:
                 self.db.commit()
                 logging.info(f'{self.etl_desc} ETL Process Complete')
@@ -143,17 +143,17 @@ class APSeriesETL(BaseETL):
         
     def _load(self, series_dataframes, esr):
         for series_id, df in series_dataframes.items():
-            series_pk = get_series_pk(self.db.cursor, 'cu_dim_series', series_id.strip())
+            series_pk = get_series_pk(self.db.cursor, 'ap_dim_series', series_id.strip())
             df['series_pk'] = series_pk
             df['api_transaction_pk'] = esr.api_transaction_pk
             df['etl_transaction_pk'] = esr.etl_transaction_pk
-            self.db.executemany(read_sql_file('sql/cu/ft_insert.sql'), df)
-            update_to_mark_updated(self.db.cursor, 'cu_dim_series', get_today_as_int(), series_pk)
+            self.db.executemany(read_sql_file('sql/ap/ft_insert.sql'), df)
+            update_to_mark_updated(self.db.cursor, 'ap_dim_series', get_today_as_int(), series_pk)
     
     def _mark_errors(self, fails):
         for item in fails:
-            series_pk = get_series_pk(self.db.cursor, 'cu_dim_series', item.strip())
-            update_to_mark_error(self.db.cursor, 'cu_dim_series', 'Failed Series Pull', series_pk)
+            series_pk = get_series_pk(self.db.cursor, 'ap_dim_series', item.strip())
+            update_to_mark_error(self.db.cursor, 'ap_dim_series', 'Failed Series Pull', series_pk)
     
                 
     

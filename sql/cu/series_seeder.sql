@@ -9,4 +9,4 @@ insert into cu_dim_series
     etl_transaction_pk
 )
 values (?,?,?,?,?,?,?)
-on conflict series_id do nothing;
+on conflict (series_id) do nothing;

@@ -49,7 +49,8 @@ def post_multiple_series(series_id_list, desired_columns=['year', 'period', 'val
 
             if valid:
                 df = df[desired_columns]
-                df['value'] = df['value'].astype(float)
+                df['value'] = pd.to_numeric(df['value'], errors='coerce')
+                df = df.dropna(subset=['value'])
             else:
                 invalid_series.append(series_id)
             

@@ -11,6 +11,7 @@ from utils.logger_setup import init_logger
 #################################################################
 from bls_data.surveys.surveys import SurveyListIngestion
 from bls_data.surveys.cu.cu import CUVariableIngestion, CUSeriesETL
+from bls_data.surveys.ap.ap import APVariableIngestion, APSeriesETL
 
 #################################################################
 # Main ETL Class
@@ -35,7 +36,9 @@ class ETL:
         steps = [                       # Insert ETL steps here
             SurveyListIngestion,
             CUVariableIngestion,
-            CUSeriesETL
+            CUSeriesETL,
+            APVariableIngestion,
+            APSeriesETL
         ]
         for StepClass in steps:
             step = StepClass(self.db)

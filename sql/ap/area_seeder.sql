@@ -7,4 +7,4 @@ insert into ap_dim_area
 )
 
 values (?,?,?,?)
-on conflict area_code do nothing;
+on conflict (area_code) do nothing;

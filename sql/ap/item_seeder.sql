@@ -7,4 +7,4 @@ insert into ap_dim_item
 )
 
 values (?,?,?,?)
-on conflict item_code do nothing;
+on conflict (item_code) do nothing;
