@@ -1,5 +1,5 @@
 select 
-    cda.*
+    cds.*
 from cu_dim_series as cds
 left join cu_dim_area as cda
     on cds.area_code = cda.area_code

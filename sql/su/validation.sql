@@ -1,5 +1,5 @@
 select 
-    sda.*
+    sds.*
 from su_dim_series as sds
 left join su_dim_area as sda
     on sds.area_code = sda.area_code

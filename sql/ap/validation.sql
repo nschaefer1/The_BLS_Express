@@ -1,5 +1,5 @@
 select 
-    ada.*
+    ads.*
 from ap_dim_series as ads
 left join ap_dim_area as ada
     on ads.area_code = ada.area_code
