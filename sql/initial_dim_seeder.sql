@@ -39,3 +39,15 @@ insert into dim_etl
 (etl_desc, active_ind, inactive_reason)
 values ('ap_series_etl', 1, NULL)
 on conflict (etl_desc) do nothing;
+
+-- SU STEPS
+
+insert into dim_etl
+(etl_desc, active_ind, inactive_reason)
+values ('su_variable_ingestion', 1, NULL)
+on conflict (etl_desc) do nothing;
+
+insert into dim_etl
+(etl_desc, active_ind, inactive_reason)
+values ('su_series_etl', 1, NULL)
+on conflict (etl_desc) do nothing;
