@@ -1,4 +1,4 @@
-## Average Price Data (AP)
+## Consumer Price Index - Average Price Data (AP)
 
 [*Average Price Data (AP)*](https://download.bls.gov/pub/time.series/ap/ap.txt)
 

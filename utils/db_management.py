@@ -30,7 +30,8 @@ class DatabaseManager:
         # Survey DB Structure
         paths =[
             'sql/cu/create_tables.sql',
-            'sql/ap/create_tables.sql'
+            'sql/ap/create_tables.sql',
+            'sql/su/create_tables.sql'
         ]
         for path in paths:
             self.executescript(read_sql_file(path))
@@ -142,7 +143,25 @@ class DatabaseManager:
             ("idx_ap_ft_series_series_pk", "CREATE INDEX idx_ap_ft_series_series_pk ON ap_ft_series(series_pk);"),
             ("idx_ap_ft_series_api_transaction_pk", "CREATE INDEX idx_ap_ft_series_api_transaction_pk ON ap_ft_series(api_transaction_pk);"),
             ("idx_ap_ft_series_etl_transaction_pk", "CREATE INDEX idx_ap_ft_series_etl_transaction_pk ON ap_ft_series(etl_transaction_pk);"),
-            ("idx_ap_ft_series_series_yr_mth", "CREATE INDEX idx_ap_ft_series_series_yr_mth ON ap_ft_series(series_pk, yr, mth);")
+            ("idx_ap_ft_series_series_yr_mth", "CREATE INDEX idx_ap_ft_series_series_yr_mth ON ap_ft_series(series_pk, yr, mth);"),
+
+            # SU Steps
+            # Area 
+            ("idx_su_dim_area_survey_pk", "CREATE INDEX idx_su_dim_area_survey_pk ON su_dim_area(survey_pk);"),
+            ("idx_su_dim_area_etl_transaction_pk", "CREATE INDEX idx_su_dim_area_etl_transaction_pk ON su_dim_area(etl_transaction_pk);"),
+            # Item
+            ("idx_su_dim_item_survey_pk", "CREATE INDEX idx_su_dim_item_survey_pk ON su_dim_item(survey_pk);"),
+            ("idx_su_dim_item_etl_transaction_pk", "CREATE INDEX idx_su_dim_item_etl_transaction_pk ON su_dim_item(etl_transaction_pk);"),
+            # Series
+            ("idx_su_dim_series_area_code", "CREATE INDEX idx_su_dim_series_area_code ON su_dim_series(area_code);"),
+            ("idx_su_dim_series_item_code", "CREATE INDEX idx_su_dim_series_item_code ON su_dim_series(item_code);"),
+            ("idx_su_dim_series_survey_pk", "CREATE INDEX idx_su_dim_series_survey_pk ON su_dim_series(survey_pk);"),
+            ("idx_su_dim_series_etl_transaction_pk", "CREATE INDEX idx_su_dim_series_etl_transaction_pk ON su_dim_series(etl_transaction_pk);"),
+            # FT
+            ("idx_su_ft_series_series_pk", "CREATE INDEX idx_su_ft_series_series_pk ON su_ft_series(series_pk);"),
+            ("idx_su_ft_series_api_transaction_pk", "CREATE INDEX idx_su_ft_series_api_transaction_pk ON su_ft_series(api_transaction_pk);"),
+            ("idx_su_ft_series_etl_transaction_pk", "CREATE INDEX idx_su_ft_series_etl_transaction_pk ON su_ft_series(etl_transaction_pk);"),
+            ("idx_su_ft_series_series_yr_mth", "CREATE INDEX idx_su_ft_series_series_yr_mth ON su_ft_series(series_pk, yr, mth);")
             
         ]       
         for index_name, ddl in index_definitions:
