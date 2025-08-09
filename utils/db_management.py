@@ -33,7 +33,8 @@ class DatabaseManager:
             'sql/ap/create_tables.sql',
             'sql/su/create_tables.sql',
             'sql/cw/create_tables.sql',
-            'sql/ln/create_tables.sql'
+            'sql/ln/create_tables.sql',
+            'sql/ee/create_tables.sql'
         ]
         for path in paths:
             self.executescript(read_sql_file(path))
@@ -327,7 +328,25 @@ class DatabaseManager:
             ("idx_ln_ft_series_series_pk", "CREATE INDEX idx_ln_ft_series_series_pk ON ln_ft_series(series_pk);"),
             ("idx_ln_ft_series_api_transaction_pk", "CREATE INDEX idx_ln_ft_series_api_transaction_pk ON ln_ft_series(api_transaction_pk);"),
             ("idx_ln_ft_series_etl_transaction_pk", "CREATE INDEX idx_ln_ft_series_etl_transaction_pk ON ln_ft_series(etl_transaction_pk);"),
-            ("idx_ln_ft_series_series_yr_mth", "CREATE INDEX idx_ln_ft_series_series_yr_mth ON ln_ft_series(series_pk, yr, mth);")
+            ("idx_ln_ft_series_series_yr_mth", "CREATE INDEX idx_ln_ft_series_series_yr_mth ON ln_ft_series(series_pk, yr, mth);"),
+
+            # EE Steps
+            # datatype 
+            ("idx_ee_dim_datatype_survey_pk", "CREATE INDEX idx_ee_dim_datatype_survey_pk ON ee_dim_datatype(survey_pk);"),
+            ("idx_ee_dim_datatype_etl_transaction_pk", "CREATE INDEX idx_ee_dim_datatype_etl_transaction_pk ON ee_dim_datatype(etl_transaction_pk);"),
+            # industry
+            ("idx_ee_dim_industry_survey_pk", "CREATE INDEX idx_ee_dim_industry_survey_pk ON ee_dim_industry(survey_pk);"),
+            ("idx_ee_dim_industry_etl_transaction_pk", "CREATE INDEX idx_ee_dim_industry_etl_transaction_pk ON ee_dim_industry(etl_transaction_pk);"),
+            # Series
+            ("idx_ee_dim_series_datatype_code", "CREATE INDEX idx_ee_dim_series_datatype_code ON ee_dim_series(data_type_code);"),
+            ("idx_ee_dim_series_industry_code", "CREATE INDEX idx_ee_dim_series_industry_code ON ee_dim_series(industry_code);"),
+            ("idx_ee_dim_series_survey_pk", "CREATE INDEX idx_ee_dim_series_survey_pk ON ee_dim_series(survey_pk);"),
+            ("idx_ee_dim_series_etl_transaction_pk", "CREATE INDEX idx_ee_dim_series_etl_transaction_pk ON ee_dim_series(etl_transaction_pk);"),
+            # FT
+            ("idx_ee_ft_series_series_pk", "CREATE INDEX idx_ee_ft_series_series_pk ON ee_ft_series(series_pk);"),
+            ("idx_ee_ft_series_api_transaction_pk", "CREATE INDEX idx_ee_ft_series_api_transaction_pk ON ee_ft_series(api_transaction_pk);"),
+            ("idx_ee_ft_series_etl_transaction_pk", "CREATE INDEX idx_ee_ft_series_etl_transaction_pk ON ee_ft_series(etl_transaction_pk);"),
+            ("idx_ee_ft_series_series_yr_mth", "CREATE INDEX idx_ee_ft_series_series_yr_mth ON ee_ft_series(series_pk, yr, mth);")
             
         ]       
         for index_name, ddl in index_definitions:
