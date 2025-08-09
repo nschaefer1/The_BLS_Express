@@ -1,0 +1,45 @@
+insert into ln_dim_series 
+(
+    series_id,
+    series_title,
+
+    absn_code, 
+    activity_code, 
+    ages_code, 
+    born_code, 
+    cert_code, 
+    chld_code, 
+    class_code, 
+    disa_code, 
+    duration_code, 
+    education_code, 
+    entr_code, 
+    expr_code, 
+    footnote_code, 
+    hheader_code, 
+    hour_code, 
+    indy_code, 
+    jdes_code, 
+    lfst_code, 
+    look_code, 
+    mari_code, 
+    mjhs_code, 
+    occupation_code, 
+    orig_code, 
+    pcts_code, 
+    race_code, 
+    rjnw_code, 
+    rnlf_code, 
+    rwns_code, 
+    seek_code, 
+    sexs_code, 
+    tdat_code, 
+    tlwk_code, 
+    vets_code, 
+    wkst_code, 
+
+    survey_pk,
+    etl_transaction_pk
+)
+values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+on conflict (series_id) do nothing;
