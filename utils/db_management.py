@@ -181,7 +181,7 @@ class DatabaseManager:
             ("idx_cw_ft_series_series_pk", "CREATE INDEX idx_cw_ft_series_series_pk ON cw_ft_series(series_pk);"),
             ("idx_cw_ft_series_api_transaction_pk", "CREATE INDEX idx_cw_ft_series_api_transaction_pk ON cw_ft_series(api_transaction_pk);"),
             ("idx_cw_ft_series_etl_transaction_pk", "CREATE INDEX idx_cw_ft_series_etl_transaction_pk ON cw_ft_series(etl_transaction_pk);"),
-            ("idx_cw_ft_series_series_yr_mth", "CREATE INDEX idx_cw_ft_series_series_yr_mth ON cw_ft_series(series_pk, yr, mth);")
+            ("idx_cw_ft_series_series_yr_mth", "CREATE INDEX idx_cw_ft_series_series_yr_mth ON cw_ft_series(series_pk, yr, mth);"),
             
             # Ln Steps
             # Absn
