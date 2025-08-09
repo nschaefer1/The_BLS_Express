@@ -375,7 +375,7 @@ create table if not exists ln_dim_wkst (
 
 
 
-create table if not exists su_dim_series (
+create table if not exists ln_dim_series (
     series_pk integer not null unique primary key,
     series_id text not null unique,
     series_title text,

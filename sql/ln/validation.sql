@@ -25,8 +25,6 @@ left join ln_dim_entr
     on ln_dim_series.entr_code = ln_dim_entr.entr_code
 left join ln_dim_expr
     on ln_dim_series.expr_code = ln_dim_expr.expr_code
-left join ln_dim_footnote
-    on ln_dim_series.footnote_code = ln_dim_footnote.footnote_code
 left join ln_dim_hheader
     on ln_dim_series.hheader_code = ln_dim_hheader.hheader_code
 left join ln_dim_hour
@@ -83,7 +81,6 @@ where 1=1
         ln_dim_education.education_code is null or
         ln_dim_entr.entr_code is null or
         ln_dim_expr.expr_code is null or
-        ln_dim_footnote.footnote_code is null or
         ln_dim_hheader.hheader_code is null or
         ln_dim_hour.hour_code is null or
         ln_dim_indy.indy_code is null or

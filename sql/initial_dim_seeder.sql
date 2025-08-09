@@ -63,3 +63,15 @@ insert into dim_etl
 (etl_desc, active_ind, inactive_reason)
 values ('cw_series_etl', 1, NULL)
 on conflict (etl_desc) do nothing;
+
+-- LN STEPS
+
+insert into dim_etl
+(etl_desc, active_ind, inactive_reason)
+values ('ln_variable_ingestion', 1, NULL)
+on conflict (etl_desc) do nothing;
+
+insert into dim_etl
+(etl_desc, active_ind, inactive_reason)
+values ('ln_series_etl', 1, NULL)
+on conflict (etl_desc) do nothing;
