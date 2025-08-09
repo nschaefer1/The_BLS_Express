@@ -10,10 +10,12 @@ from utils.logger_setup import init_logger
 # ETL Modules
 #################################################################
 from bls_data.surveys.surveys import SurveyListIngestion
+# Consumer Price Index Series
 from bls_data.surveys.cu.cu import CUVariableIngestion, CUSeriesETL
 from bls_data.surveys.ap.ap import APVariableIngestion, APSeriesETL
 from bls_data.surveys.su.su import SUVariableIngestion, SUSeriesETL
 from bls_data.surveys.cw.cw import CWVariableIngestion, CWSeriesETL
+from bls_data.surveys.ln.ln import LNVariableIngestion, LNSeriesETL
 
 #################################################################
 # Main ETL Class
@@ -44,7 +46,9 @@ class ETL:
             SUVariableIngestion,
             SUSeriesETL,
             CWVariableIngestion,
-            CWSeriesETL
+            CWSeriesETL,
+            LNVariableIngestion,
+            LNSeriesETL
         ]
         for StepClass in steps:
             step = StepClass(self.db)
