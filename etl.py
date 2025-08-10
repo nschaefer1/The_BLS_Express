@@ -16,6 +16,7 @@ from bls_data.surveys.ap.ap import APVariableIngestion, APSeriesETL
 from bls_data.surveys.su.su import SUVariableIngestion, SUSeriesETL
 from bls_data.surveys.cw.cw import CWVariableIngestion, CWSeriesETL
 from bls_data.surveys.ln.ln import LNVariableIngestion, LNSeriesETL
+from bls_data.surveys.ce.ce import CEVariableIngestion, CESeriesETL
 
 #################################################################
 # Main ETL Class
@@ -48,7 +49,9 @@ class ETL:
             CWVariableIngestion,
             CWSeriesETL,
             LNVariableIngestion,
-            LNSeriesETL
+            LNSeriesETL,
+            CEVariableIngestion,
+            CESeriesETL
         ]
         for StepClass in steps:
             step = StepClass(self.db)
