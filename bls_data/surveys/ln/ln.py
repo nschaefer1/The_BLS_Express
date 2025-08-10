@@ -79,7 +79,7 @@ class LNVariableIngestion(BaseETL):
                   columns_selected,
                   esr):
         # Grab the data
-        data = pd.read_csv(data_file, sep='\t', keep_default_na = False)
+        data = pd.read_csv(data_file, sep='\t', keep_default_na = False, dtype=str)
         # Strip column names
         data.columns = [col.strip() for col in data.columns]
         # Grab the columns the dev wants and prep for load
@@ -102,10 +102,10 @@ class LNVariableIngestion(BaseETL):
 
     def _series_load(self, esr):
         # Grab data
-        data = pd.read_csv('bls_data/surveys/ln/dumps/series.txt', sep='\t', keep_default_na = False)
+        data = pd.read_csv('bls_data/surveys/ln/dumps/series.txt', sep='\t', keep_default_na = False, dtype=str)
         data.columns = [col.strip() for col in data.columns]
         # Filter for monthly loads and the most recent 15 years of data including YTD
-        data = data[(data['end_year'] >= date.today().year - 14) & (data['periodicity_code'] == 'M')]
+        data = data[(data['end_year'].astype(int) >= date.today().year - 14) & (data['periodicity_code'] == 'M')]
         # Grab the columns we want
         data = data[['series_id', 
                      'series_title', 

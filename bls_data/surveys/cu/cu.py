@@ -46,7 +46,7 @@ class CUVariableIngestion(BaseETL):
                   esr,
                   seeder_path):
         # Grab the data
-        data = pd.read_csv(data_file, sep='\t')
+        data = pd.read_csv(data_file, sep='\t', dtype=str, keep_default_na = False)
         # Strip column names
         data.columns = [col.strip() for col in data.columns]
         # Grab the columns the dev wants and prep for load
@@ -58,10 +58,10 @@ class CUVariableIngestion(BaseETL):
 
     def _series_load(self, esr):
         # Grab data
-        data = pd.read_csv('bls_data/surveys/cu/dumps/series.txt', sep='\t')
+        data = pd.read_csv('bls_data/surveys/cu/dumps/series.txt', sep='\t', dtype=str, keep_default_na = False)
         data.columns = [col.strip() for col in data.columns]
         # Filter for monthly loads and the most recent 15 years of data including YTD
-        data = data[(data['periodicity_code'] == 'R') & (data['end_year'] >= date.today().year - 14)]
+        data = data[(data['periodicity_code'] == 'R') & (data['end_year'].astype(int) >= date.today().year - 14)]
         # Grab the columns we want
         data = data[['series_id', 'series_title', 'area_code', 'item_code', 'base_period']]
         data['survey_pk'] = self.survey_pk
