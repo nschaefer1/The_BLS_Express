@@ -1,4 +1,4 @@
-insert into ce_dim_series 
+insert into sm_dim_series 
 (
     series_id,
     area_code,
