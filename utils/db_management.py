@@ -34,7 +34,8 @@ class DatabaseManager:
             'sql/su/create_tables.sql',
             'sql/cw/create_tables.sql',
             'sql/ln/create_tables.sql',
-            'sql/ce/create_tables.sql'
+            'sql/ce/create_tables.sql',
+            'sql/sm/create_tables.sql'
         ]
         for path in paths:
             self.executescript(read_sql_file(path))
@@ -350,7 +351,37 @@ class DatabaseManager:
             ("idx_ce_ft_series_series_pk", "CREATE INDEX idx_ce_ft_series_series_pk ON ce_ft_series(series_pk);"),
             ("idx_ce_ft_series_api_transaction_pk", "CREATE INDEX idx_ce_ft_series_api_transaction_pk ON ce_ft_series(api_transaction_pk);"),
             ("idx_ce_ft_series_etl_transaction_pk", "CREATE INDEX idx_ce_ft_series_etl_transaction_pk ON ce_ft_series(etl_transaction_pk);"),
-            ("idx_ce_ft_series_series_yr_mth", "CREATE INDEX idx_ce_ft_series_series_yr_mth ON ce_ft_series(series_pk, yr, mth);")
+            ("idx_ce_ft_series_series_yr_mth", "CREATE INDEX idx_ce_ft_series_series_yr_mth ON ce_ft_series(series_pk, yr, mth);"),
+
+            # SM Steps
+            # area 
+            ("idx_sm_dim_area_survey_pk", "CREATE INDEX idx_sm_dim_area_survey_pk ON sm_dim_area(survey_pk);"),
+            ("idx_sm_dim_area_etl_transaction_pk", "CREATE INDEX idx_sm_dim_area_etl_transaction_pk ON sm_dim_area(etl_transaction_pk);"),
+            # datatype 
+            ("idx_sm_dim_datatype_survey_pk", "CREATE INDEX idx_sm_dim_datatype_survey_pk ON sm_dim_data_type(survey_pk);"),
+            ("idx_sm_dim_datatype_etl_transaction_pk", "CREATE INDEX idx_sm_dim_datatype_etl_transaction_pk ON sm_dim_data_type(etl_transaction_pk);"),
+            # industry
+            ("idx_sm_dim_industry_survey_pk", "CREATE INDEX idx_sm_dim_industry_survey_pk ON sm_dim_industry(survey_pk);"),
+            ("idx_sm_dim_industry_etl_transaction_pk", "CREATE INDEX idx_sm_dim_industry_etl_transaction_pk ON sm_dim_industry(etl_transaction_pk);"),
+            # state
+            ("idx_sm_dim_state_survey_pk", "CREATE INDEX idx_sm_dim_state_survey_pk ON sm_dim_state(survey_pk);"),
+            ("idx_sm_dim_state_etl_transaction_pk", "CREATE INDEX idx_sm_dim_state_etl_transaction_pk ON sm_dim_state(etl_transaction_pk);"),
+            # supersector
+            ("idx_sm_dim_supersector_survey_pk", "CREATE INDEX idx_sm_dim_supersector_survey_pk ON sm_dim_supersector(survey_pk);"),
+            ("idx_sm_dim_supersector_etl_transaction_pk", "CREATE INDEX idx_sm_dim_supersector_etl_transaction_pk ON sm_dim_supersector(etl_transaction_pk);"),
+            # Series
+            ("idx_sm_dim_series_area_code", "CREATE INDEX idx_sm_dim_series_area_code ON sm_dim_series(area_code);"),
+            ("idx_sm_dim_series_datatype_code", "CREATE INDEX idx_sm_dim_series_datatype_code ON sm_dim_series(data_type_code);"),
+            ("idx_sm_dim_series_industry_code", "CREATE INDEX idx_sm_dim_series_industry_code ON sm_dim_series(industry_code);"),
+            ("idx_sm_dim_series_state_code", "CREATE INDEX idx_sm_dim_series_state_code ON sm_dim_series(state_code);"),
+            ("idx_sm_dim_series_supersector_code", "CREATE INDEX idx_sm_dim_series_supersector_code ON sm_dim_series(supersector_code);"),
+            ("idx_sm_dim_series_survey_pk", "CREATE INDEX idx_sm_dim_series_survey_pk ON sm_dim_series(survey_pk);"),
+            ("idx_sm_dim_series_etl_transaction_pk", "CREATE INDEX idx_sm_dim_series_etl_transaction_pk ON sm_dim_series(etl_transaction_pk);"),
+            # FT
+            ("idx_sm_ft_series_series_pk", "CREATE INDEX idx_sm_ft_series_series_pk ON sm_ft_series(series_pk);"),
+            ("idx_sm_ft_series_api_transaction_pk", "CREATE INDEX idx_sm_ft_series_api_transaction_pk ON sm_ft_series(api_transaction_pk);"),
+            ("idx_sm_ft_series_etl_transaction_pk", "CREATE INDEX idx_sm_ft_series_etl_transaction_pk ON sm_ft_series(etl_transaction_pk);"),
+            ("idx_sm_ft_series_series_yr_mth", "CREATE INDEX idx_sm_ft_series_series_yr_mth ON sm_ft_series(series_pk, yr, mth);")
             
         ]       
         for index_name, ddl in index_definitions:
