@@ -87,3 +87,15 @@ insert into dim_etl
 (etl_desc, active_ind, inactive_reason)
 values ('ce_series_etl', 1, NULL)
 on conflict (etl_desc) do nothing;
+
+-- SM STEPS
+
+insert into dim_etl
+(etl_desc, active_ind, inactive_reason)
+values ('sm_variable_ingestion', 1, NULL)
+on conflict (etl_desc) do nothing;
+
+insert into dim_etl
+(etl_desc, active_ind, inactive_reason)
+values ('sm_series_etl', 1, NULL)
+on conflict (etl_desc) do nothing;
