@@ -9,5 +9,5 @@ select series_id, survey_pk, last_successful_update from cw_dim_series where act
 UNION
 select series_id, survey_pk, last_successful_update from ln_dim_series where active_ind
 UNION
-select series_id, survey_pk, last_successful_update from ee_dim_series where active_ind
+select series_id, survey_pk, last_successful_update from ce_dim_series where active_ind
 ;

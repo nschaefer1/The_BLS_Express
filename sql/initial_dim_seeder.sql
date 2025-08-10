@@ -76,14 +76,14 @@ insert into dim_etl
 values ('ln_series_etl', 1, NULL)
 on conflict (etl_desc) do nothing;
 
--- EE STEPS
+-- CE STEPS
 
 insert into dim_etl
 (etl_desc, active_ind, inactive_reason)
-values ('ee_variable_ingestion', 1, NULL)
+values ('ce_variable_ingestion', 1, NULL)
 on conflict (etl_desc) do nothing;
 
 insert into dim_etl
 (etl_desc, active_ind, inactive_reason)
-values ('ee_series_etl', 1, NULL)
+values ('ce_series_etl', 1, NULL)
 on conflict (etl_desc) do nothing;
