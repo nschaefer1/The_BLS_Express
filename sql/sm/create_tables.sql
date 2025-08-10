@@ -10,7 +10,7 @@ create table if not exists sm_dim_area (
     foreign key (etl_transaction_pk) references ft_etl(etl_transaction_pk)
 );
 
-create table if not exists sm_dim_datatype (
+create table if not exists sm_dim_data_type (
     data_type_code text not null unique primary key,
     data_type_text text not null,
     
@@ -57,7 +57,6 @@ create table if not exists sm_dim_supersector (
 create table if not exists sm_dim_series (
     series_pk integer not null unique primary key,
     series_id text not null unique,
-    series_title text,
 
     area_code text,
     data_type_code text,
@@ -73,7 +72,7 @@ create table if not exists sm_dim_series (
     etl_transaction_pk integer,
 
     foreign key (area_code) references sm_dim_area(area_code),
-    foreign key (data_type_code) references sm_dim_datatype(data_type_code),
+    foreign key (data_type_code) references sm_dim_data_type(data_type_code),
     foreign key (industry_code) references sm_dim_industry(industry_code),
     foreign key (state_code) references sm_dim_state(state_code),
     foreign key (supersector_code) references sm_dim_supersector(supersector_code),

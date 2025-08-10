@@ -1,7 +1,6 @@
 insert into ce_dim_series 
 (
     series_id,
-    series_title,
     area_code,
     data_type_code, 
     industry_code,
@@ -10,5 +9,5 @@ insert into ce_dim_series
     survey_pk,
     etl_transaction_pk
 )
-values (?,?,?,?,?,?,?)
+values (?,?,?,?,?,?,?,?)
 on conflict (series_id) do nothing;
